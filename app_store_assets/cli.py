@@ -13,19 +13,93 @@ from .records import inventory, read_json, safe_path
 from .snapshots import validate_snapshot
 
 
+def nonempty_path(value):
+    if not value:
+        raise argparse.ArgumentTypeError("expected a non-empty path")
+    return value
+
+
 def parser():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command", choices=("doctor", "plan", "diff"))
-    p.add_argument("--root", default=".")
-    p.add_argument("--profile", default="store-upload.json")
-    p.add_argument("--target", required=True)
-    p.add_argument(
+    project = argparse.ArgumentParser(add_help=False)
+    project.add_argument(
+        "--root", default=".", help="project root (default: current directory)"
+    )
+    project.add_argument(
+        "--profile",
+        default="store-upload.json",
+        help="profile relative to the project root (default: store-upload.json)",
+    )
+    project.add_argument("--target", required=True, help="target name in the profile")
+
+    p = argparse.ArgumentParser(prog="python3 -B -m app_store_assets", description=__doc__)
+    commands = p.add_subparsers(dest="command", required=True)
+    commands.add_parser(
+        "doctor",
+        parents=[project],
+        help="check local project inputs",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='From the runtime checkout:\n  %(prog)s --root "$APP_ROOT" --target ios-production',
+    )
+    plan = commands.add_parser(
+        "plan",
+        parents=[project],
+        help="produce a read-only plan",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='From the runtime checkout:\n  %(prog)s --root "$APP_ROOT" --target ios-production --operation metadata',
+    )
+    plan.add_argument(
         "--operation", choices=("binary", "metadata", "images"), default="binary"
     )
-    for name in ("before", "after"):
-        p.add_argument("--" + name)
-    p.add_argument("--dry-run", action="store_true")
+    plan.add_argument("--dry-run", action="store_true", help="request an offline plan")
+    diff = commands.add_parser(
+        "diff",
+        parents=[project],
+        help="compare public metadata records",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='From the runtime checkout:\n  %(prog)s --root "$APP_ROOT" --target ios-production --before before.json --after after.json',
+    )
+    diff.add_argument(
+        "--before",
+        required=True,
+        metavar="PATH",
+        type=nonempty_path,
+        help="original metadata record or snapshot manifest",
+    )
+    diff.add_argument(
+        "--after",
+        required=True,
+        metavar="PATH",
+        type=nonempty_path,
+        help="updated metadata record or snapshot manifest",
+    )
     return p
+
+
+def command_first(argv):
+    if not argv or not argv[0].startswith("-"):
+        return argv
+
+    # Find the command after legacy leading options without mistaking an option's
+    # value for the command. The command parser validates the original options.
+    prefix = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+    prefix.add_argument(
+        "--root", "--profile", "--target", "--operation", "--before", "--after"
+    )
+    prefix.add_argument("--dry-run", action="store_true")
+    prefix.add_argument("command", nargs="?")
+    prefix.add_argument("rest", nargs=argparse.REMAINDER)
+    try:
+        args, unknown = prefix.parse_known_args(argv)
+    except argparse.ArgumentError:
+        return argv
+    if unknown or args.command is None:
+        return argv
+
+    command_index = len(argv) - len(args.rest) - 1
+    leading = argv[:command_index]
+    if leading and leading[-1] == "--":
+        leading = leading[:-1]
+    return [args.command, *leading, *args.rest]
 
 
 def check_captures(captures):
@@ -54,7 +128,7 @@ def metadata_input(root, name, target, captures=None):
 
 
 def main(argv=None):
-    args = parser().parse_args(argv)
+    args = parser().parse_args(command_first(sys.argv[1:] if argv is None else argv))
     try:
         root = Path(args.root).resolve()
         captures = {}
@@ -116,8 +190,6 @@ def main(argv=None):
         elif args.command == "plan":
             result = make_plan(root, args.profile, args.target, args.operation)
         else:
-            if not args.before or not args.after:
-                raise ValueError("diff requires --before and --after")
             before = metadata_input(root, args.before, identity, captures)
             after = metadata_input(root, args.after, identity, captures)
             result = metadata_diff(before, after)
