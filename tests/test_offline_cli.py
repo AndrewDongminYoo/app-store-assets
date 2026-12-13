@@ -171,7 +171,7 @@ class OfflineCLITests(unittest.TestCase):
                     self.cli.main([command, "--help"])
                 self.assertEqual(result.exception.code, 0)
                 self.assertEqual(err.getvalue(), "")
-                usage = out.getvalue().split("\n\n", 1)[0]
+                usage = " ".join(out.getvalue().split("\n\n", 1)[0].split())
                 self.assertIn(f" {command} ", usage)
                 for flag in flags:
                     self.assertIn(flag, usage)
