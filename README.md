@@ -504,7 +504,9 @@ Run `trunk check --no-fix` for changed files or `trunk check --all --no-fix --jo
 The pre-push action runs the changed-file gate; automatic pre-commit formatting is disabled.
 These local checks complement the declared CI tests; CI does not currently run Trunk.
 
-The offline CLI also supports `plan --operation metadata`, `plan --operation binary`, and `diff --before PATH --after PATH`; these remain read-only and do not implement those transfers.
+The offline CLI also supports `plan --operation metadata`, `plan --operation binary`, and `diff --target TARGET --before PATH --after PATH`.
+These commands are read-only.
+Run `python3 -B -m app_store_assets COMMAND --help` for a complete invocation of `doctor`, `plan`, or `diff`.
 `python3 -B -m app_store_assets_local --help` describes local metadata import/export; it makes no store call.
 Use `--help` on each CLI for available arguments.
 
