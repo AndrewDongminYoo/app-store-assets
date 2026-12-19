@@ -1,11 +1,11 @@
 version: 0.1
 cli:
-  version: 1.29.0
+  version: 1.31.0
 plugins:
   sources:
     - id: trunk
-      ref: v1.11.0
-      uri: https://github.com/trunk-io/plugins
+      ref: v1.11.0-fork.4
+      uri: https://github.com/AndrewDongminYoo/trunk-plugins
 runtimes:
   enabled:
     - python@3.14.4
@@ -29,7 +29,7 @@ lint:
     - actionlint@1.7.12
     - git-diff-check
     - pinact@4.1.1!
-    - trufflehog@3.100.1
+    - trufflehog@3.100.2
 actions:
   disabled:
     - trunk-fmt-pre-commit
