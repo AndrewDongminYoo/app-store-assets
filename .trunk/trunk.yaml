@@ -4,7 +4,7 @@ cli:
 plugins:
   sources:
     - id: trunk
-      ref: v1.11.0-fork.4
+      ref: v1.12.0-fork.1
       uri: https://github.com/AndrewDongminYoo/trunk-plugins
 runtimes:
   enabled:
@@ -26,7 +26,7 @@ lint:
             runtime: python
             run: python3 .trunk/configs/trufflehog_to_sarif.py
   enabled:
-    - actionlint@1.7.12
+    - actionlint@1.17.0
     - git-diff-check
     - pinact@4.1.1!
     - trufflehog@3.100.2
